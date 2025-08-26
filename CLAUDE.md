@@ -1,0 +1,23 @@
+Guidelines:
+- Use a TODO.txt file to keep track of tasks
+- Write a feature at a time
+- Use a TDD approach:
+    - First, write a failing test
+    - Then, write the minimum code to make the test pass
+    - Finally, refactor the code if needed
+    - Commit at each step
+- Focus on testing important logic and edge cases
+- Use descriptive test names
+- If a test fails, fix the code
+- Ensure all tests pass before writing new features
+- If you get stuck, ask for help
+- Ask before refactoring
+- Ask for clarification if unsure
+- Write code in small, manageable chunks
+- Use gitmoji in your commit messages:
+    - :test_tube: for failing tests
+    - :white_check_mark: for passing tests
+    - :recycle: for refactoring
+    - :sparkles: for new features
+- Always prepend the :robot: emoji to your commit messages:
+    - Example: ":robot: :test_tube: add failing test for user login"
