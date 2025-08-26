@@ -2,11 +2,9 @@
   "permissions": {
     "allow": [
       "Bash(mkdir:*)",
-      "Bash(python -m pytest tests/test_path_utils.py -v)",
-      "Bash(python -m pytest tests/test_path_utils.py::TestResolveProjectReference -v)",
+      "Bash(python -m pytest *)",
       "Bash(git add:*)",
-      "Bash(git commit:*)",
-      "Bash(python -m pytest tests/test_project_parser.py -v)"
+      "Bash(git commit:*)"
     ],
     "deny": [],
     "ask": []
