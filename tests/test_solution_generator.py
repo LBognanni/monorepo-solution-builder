@@ -22,7 +22,7 @@ class TestCreateSolution:
         # Verify the correct sequence of calls
         expected_calls = [
             # First call: create solution
-            ((['dotnet', 'sln', 'new', 'MySolution.sln'],), 
+            ((['dotnet', 'new', 'sln', '-n', 'MySolution'],), 
              {'check': True, 'capture_output': True, 'text': True}),
             # Subsequent calls: add projects
             ((['dotnet', 'sln', 'MySolution.sln', 'add', '/path/to/ProjectA/ProjectA.csproj'],),
@@ -37,7 +37,7 @@ class TestCreateSolution:
         
         # Check that new solution was called first
         first_call = mock_run.call_args_list[0]
-        assert first_call[0][0] == ['dotnet', 'sln', 'new', 'MySolution.sln']
+        assert first_call[0][0] == ['dotnet', 'new', 'sln', '-n', 'MySolution']
         
         # Check that all projects were added
         add_calls = mock_run.call_args_list[1:]
@@ -53,7 +53,7 @@ class TestCreateSolution:
     def test_create_solution_new_fails(self, mock_run):
         # Mock failure when creating new solution
         mock_run.side_effect = subprocess.CalledProcessError(
-            1, ['dotnet', 'sln', 'new', 'MySolution.sln'], 
+            1, ['dotnet', 'new', 'sln', '-n', 'MySolution'], 
             stderr="Solution creation failed"
         )
         
@@ -104,7 +104,7 @@ class TestCreateSolution:
         
         # Should only create solution, no add calls
         assert mock_run.call_count == 1
-        assert mock_run.call_args[0][0] == ['dotnet', 'sln', 'new', 'MySolution.sln']
+        assert mock_run.call_args[0][0] == ['dotnet', 'new', 'sln', '-n', 'MySolution']
 
     @patch('subprocess.run')
     def test_create_solution_single_project(self, mock_run):
@@ -119,7 +119,7 @@ class TestCreateSolution:
         assert mock_run.call_count == 2
         
         calls = mock_run.call_args_list
-        assert calls[0][0][0] == ['dotnet', 'sln', 'new', 'MySolution.sln']
+        assert calls[0][0][0] == ['dotnet', 'new', 'sln', '-n', 'MySolution']
         assert calls[1][0][0] == ['dotnet', 'sln', 'MySolution.sln', 'add', '/path/to/ProjectA/ProjectA.csproj']
 
     @patch('subprocess.run')  
@@ -138,7 +138,7 @@ class TestCreateSolution:
         calls = mock_run.call_args_list
         
         # First call should be 'new'
-        assert calls[0][0][0] == ['dotnet', 'sln', 'new', 'TestSolution.sln']
+        assert calls[0][0][0] == ['dotnet', 'new', 'sln', '-n', 'TestSolution']
         
         # Remaining calls should be 'add'
         for i in range(1, len(calls)):

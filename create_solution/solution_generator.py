@@ -9,7 +9,7 @@ def create_solution(solution_name: str, projects: Set[str]) -> None:
     try:
         # Create new solution file
         subprocess.run(
-            ['dotnet', 'sln', 'new', solution_name],
+            ['dotnet', 'new', 'sln', '-n', solution_name.replace('.sln', '')],
             check=True,
             capture_output=True,
             text=True
