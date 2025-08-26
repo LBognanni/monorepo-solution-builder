@@ -189,6 +189,7 @@ class TestMain:
     def test_main_success(self, mock_parse, mock_validate, mock_resolve, mock_create):
         # Setup mocks
         mock_args = MagicMock()
+        mock_args.config = None  # Single mode
         mock_args.output = 'MySolution.sln'
         mock_args.projects = ['project1.csproj', 'project2.csproj']
         mock_parse.return_value = mock_args
@@ -214,6 +215,7 @@ class TestMain:
     @patch('create_solution.main.parse_arguments')
     def test_main_validation_error(self, mock_parse, mock_validate):
         mock_args = MagicMock()
+        mock_args.config = None  # Single mode
         mock_parse.return_value = mock_args
         mock_validate.side_effect = ValueError("Invalid arguments")
         
@@ -228,6 +230,7 @@ class TestMain:
     @patch('create_solution.main.parse_arguments')
     def test_main_project_not_found_error(self, mock_parse, mock_validate, mock_resolve):
         mock_args = MagicMock()
+        mock_args.config = None  # Single mode
         mock_parse.return_value = mock_args
         mock_resolve.side_effect = ProjectNotFoundError("Project not found: missing.csproj")
         
@@ -243,6 +246,7 @@ class TestMain:
     @patch('create_solution.main.parse_arguments')
     def test_main_dotnet_cli_error(self, mock_parse, mock_validate, mock_resolve, mock_create):
         mock_args = MagicMock()
+        mock_args.config = None  # Single mode
         mock_parse.return_value = mock_args
         mock_resolve.return_value = {'/path/project.csproj'}
         mock_create.side_effect = DotnetCliError("dotnet command failed")
@@ -257,6 +261,7 @@ class TestMain:
     @patch('create_solution.main.parse_arguments')
     def test_main_unexpected_error(self, mock_parse, mock_validate):
         mock_args = MagicMock()
+        mock_args.config = None  # Single mode
         mock_parse.return_value = mock_args
         mock_validate.side_effect = RuntimeError("Unexpected error")
         
@@ -272,6 +277,7 @@ class TestMain:
     @patch('create_solution.main.parse_arguments')
     def test_main_orchestration_success_message(self, mock_parse, mock_validate, mock_resolve, mock_create):
         mock_args = MagicMock()
+        mock_args.config = None  # Single mode
         mock_args.output = 'MySolution.sln'
         mock_args.projects = ['project.csproj']
         mock_parse.return_value = mock_args
