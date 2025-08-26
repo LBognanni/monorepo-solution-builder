@@ -7,9 +7,9 @@ def create_solution(solution_name: str, projects: Set[str]) -> None:
     """Create solution file and add all projects using dotnet CLI"""
     
     try:
-        # Create new solution file
+        # Create new solution file (with force flag to overwrite if exists)
         subprocess.run(
-            ['dotnet', 'new', 'sln', '-n', solution_name.replace('.sln', '')],
+            ['dotnet', 'new', 'sln', '-n', solution_name.replace('.sln', ''), '--force'],
             check=True,
             capture_output=True,
             text=True
