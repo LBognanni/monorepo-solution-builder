@@ -3,6 +3,82 @@
 ## Overview
 A Python command-line tool that creates .NET solution files by automatically discovering and including all project dependencies from a given set of .csproj files. Supports both single solution generation and batch processing using configuration files.
 
+## Why Use This Tool?
+
+### Monorepo Team Productivity
+In large monorepos with dozens or hundreds of C# projects, teams often struggle with:
+
+**🔧 Problem: Manual Solution Maintenance**
+- Developers spend hours manually creating and maintaining solution files
+- Adding new project dependencies requires updating multiple solution files
+- Forgetting to include transitive dependencies leads to build failures
+- Solution files become outdated as project references change
+
+**✅ Solution: Automated Dependency Discovery**
+- Automatically discovers and includes all transitive dependencies
+- One command generates complete, up-to-date solution files
+- No more manual dependency hunting or forgotten references
+
+**🔧 Problem: Team-Specific Solutions**  
+- Different teams need different subsets of the monorepo
+- Frontend teams don't want backend projects cluttering their IDE
+- API teams need focused solutions without UI components
+- Shared libraries should be included automatically across solutions
+
+**✅ Solution: Targeted Solution Generation**
+- Generate lean, team-focused solutions with only relevant projects
+- Configuration files define multiple solution strategies
+- Shared dependencies automatically included without manual specification
+
+**🔧 Problem: IDE Performance Issues**
+- Loading entire monorepo solutions causes slow IDE startup
+- IntelliSense becomes sluggish with too many irrelevant projects
+- Build times increase when unnecessary projects are included
+- Memory usage spikes with large solution files
+
+**✅ Solution: Optimized Solution Scope**
+- Create smaller, focused solutions for faster IDE performance
+- Teams work with only the projects they need
+- Reduced build times and memory consumption
+- Improved developer experience and productivity
+
+### Real-World Scenarios
+
+**Scenario 1: Frontend Team**
+```bash
+python create_solution.py -o frontend.sln src/Web/MyApp.Web/MyApp.Web.csproj
+# Result: Clean solution with web project + all required backend dependencies
+```
+
+**Scenario 2: Multiple Team Solutions**
+```json
+{
+  "version": "1.0.0", 
+  "solutions": [
+    {
+      "name": "frontend-team.sln",
+      "projects": ["src/Web/MyApp.Web/MyApp.Web.csproj"]
+    },
+    {
+      "name": "api-team.sln", 
+      "projects": ["src/API/MyApp.API/MyApp.API.csproj"]
+    },
+    {
+      "name": "full-stack.sln",
+      "projects": [
+        "src/Web/MyApp.Web/MyApp.Web.csproj",
+        "src/API/MyApp.API/MyApp.API.csproj"
+      ]
+    }
+  ]
+}
+```
+
+**Scenario 3: CI/CD Pipeline Integration**
+- Automatically generate solutions as part of build process
+- Ensure all dependencies are always included in deployment builds
+- Generate test-specific solutions for faster CI execution
+
 ## Features
 
 ### Core Functionality
