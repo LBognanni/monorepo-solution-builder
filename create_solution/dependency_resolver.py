@@ -14,6 +14,9 @@ def resolve_all_dependencies(initial_projects: List[str]) -> Set[str]:
     # Track projects by filename for deduplication
     seen_filenames = {}
     
+    # Track queued projects to avoid duplicate queue entries
+    queued_projects = set(initial_projects)
+    
     # Queue for breadth-first traversal
     project_queue = deque(initial_projects)
     
@@ -23,16 +26,16 @@ def resolve_all_dependencies(initial_projects: List[str]) -> Set[str]:
         # Skip if we've already processed this exact path
         if current_project in all_projects:
             continue
-            
-        # Validate project exists
-        if not validate_project_exists(current_project):
-            raise ProjectNotFoundError(f"Project file not found: {current_project}")
         
-        # Check for filename duplication
+        # Check for filename duplication first (faster than file I/O)
         filename = get_project_filename(current_project)
         if filename in seen_filenames:
             # Skip this project as we already have one with the same filename
             continue
+            
+        # Validate project exists (only after deduplication check)
+        if not validate_project_exists(current_project):
+            raise ProjectNotFoundError(f"Project file not found: {current_project}")
         
         # Add to our tracking sets
         all_projects.add(current_project)
@@ -49,8 +52,9 @@ def resolve_all_dependencies(initial_projects: List[str]) -> Set[str]:
         for relative_ref in project_references:
             absolute_ref = resolve_project_reference(current_project, relative_ref)
             
-            # Only queue if not already processed (avoid cycles)
-            if absolute_ref not in all_projects:
+            # Only queue if not already processed or queued (avoid cycles and duplicates)
+            if absolute_ref not in all_projects and absolute_ref not in queued_projects:
                 project_queue.append(absolute_ref)
+                queued_projects.add(absolute_ref)
     
     return all_projects
