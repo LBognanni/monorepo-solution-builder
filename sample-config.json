@@ -1,0 +1,27 @@
+{
+    "version": "1.0.0",
+    "solutions": [
+        {
+            "name": "web-server.sln",
+            "projects": [
+                "src/web-server/web-server.csproj",
+                "src/common/common.csproj"
+            ]
+        },
+        {
+            "name": "data-processor.sln",
+            "projects": [
+                "src/data-processor/data-processor.csproj",
+                "src/common/common.csproj"
+            ]
+        },
+        {
+            "name": "everything.sln",
+            "projects": [
+                "src/web-server/web-server.csproj",
+                "src/data-processor/data-processor.csproj",
+                "src/common/common.csproj"
+            ]
+        }
+    ]
+}

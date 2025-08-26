@@ -1,23 +1,99 @@
-# C# Solution Generator - Comprehensive Development Plan
+# C# Solution Generator
 
 ## Overview
-A Python command-line tool that creates .NET solution files by automatically discovering and including all project dependencies from a given set of .csproj files.
+A Python command-line tool that creates .NET solution files by automatically discovering and including all project dependencies from a given set of .csproj files. Supports both single solution generation and batch processing using configuration files.
 
-## Requirements
+## Features
 
-### Functional Requirements
-- **Input**: List of .csproj files via command line arguments
-- **Dependency Discovery**: Recursively resolve all `<ProjectReference>` dependencies
-- **Deduplication**: Projects with same filename are treated as identical (unique project names assumed)
-- **Output**: Generate .sln file using `dotnet sln` CLI commands
-- **Error Handling**: Exit with error if any referenced project cannot be found
-- **Path Resolution**: Handle relative paths in `<ProjectReference>` elements
+### Core Functionality
+- **Recursive Dependency Discovery**: Automatically resolves all `<ProjectReference>` dependencies
+- **Solution Folders**: Organizes projects into solution folders based on directory structure
+- **Cross-Platform**: Works on Windows, macOS, and Linux
+- **Deduplication**: Projects with same filename are treated as identical
+- **Error Handling**: Comprehensive error reporting with appropriate exit codes
+- **Path Resolution**: Handles relative paths in `<ProjectReference>` elements
 
-### Command Line Interface
+### Solution Folder Organization
+Projects are automatically organized into solution folders based on their directory structure:
+- `src/ProjectA/ProjectA.csproj` → Root level (no folder)
+- `src/Web/ProjectB/ProjectB.csproj` → **Web** folder
+- `src/Assets/ProjectC/ProjectC.csproj` → **Assets** folder
+- `src/Common/Utils/ProjectD/ProjectD.csproj` → **Common** folder
+
+## Usage
+
+### Single Solution Mode
+Generate a single solution file from specific projects:
 ```bash
 python create_solution.py -o MySolution.sln project1.csproj project2.csproj [...]
 python create_solution.py --output MySolution.sln project1.csproj project2.csproj [...]
 ```
+
+### Batch Configuration Mode
+Generate multiple solutions from a JSON configuration file:
+```bash
+python create_solution.py -c config.json
+python create_solution.py --config solutions-config.json
+```
+
+### Configuration File Format
+Create a JSON configuration file to generate multiple solutions at once:
+
+```json
+{
+    "version": "1.0.0",
+    "solutions": [
+        {
+            "name": "web-server.sln",
+            "projects": [
+                "src/web-server/web-server.csproj",
+                "src/common/common.csproj"
+            ]
+        },
+        {
+            "name": "data-processor.sln", 
+            "projects": [
+                "src/data-processor/data-processor.csproj",
+                "src/common/common.csproj"
+            ]
+        },
+        {
+            "name": "everything.sln",
+            "projects": [
+                "src/web-server/web-server.csproj",
+                "src/data-processor/data-processor.csproj",
+                "src/common/common.csproj"
+            ]
+        }
+    ]
+}
+```
+
+#### Configuration Schema
+- **`version`** (string): Configuration file version (e.g., "1.0.0")
+- **`solutions`** (array): Array of solution configurations
+  - **`name`** (string): Solution file name (must end with `.sln`)
+  - **`projects`** (array): Array of project file paths (relative to config file)
+
+### Examples
+
+#### Generate Single Solution
+```bash
+python create_solution.py -o MyApp.sln src/MyApp.Web/MyApp.Web.csproj
+```
+This will:
+1. Parse `MyApp.Web.csproj` and discover all its dependencies
+2. Create `MyApp.sln` with all discovered projects organized in solution folders
+3. Output: `Solution 'MyApp.sln' created successfully with X projects.`
+
+#### Generate Multiple Solutions
+```bash
+python create_solution.py -c project-config.json
+```
+This will:
+1. Load configuration from `project-config.json`
+2. Generate each solution defined in the configuration
+3. Output progress for each solution created
 
 ## Program Architecture
 
