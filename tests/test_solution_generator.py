@@ -165,3 +165,131 @@ class TestCreateSolution:
         add_call = mock_run.call_args_list[1]
         expected_command = ['dotnet', 'sln', 'MySolution.sln', 'add', '/path with spaces/Project A/ProjectA.csproj']
         assert add_call[0][0] == expected_command
+
+    @patch('create_solution.solution_generator.get_solution_folder')
+    @patch('subprocess.run')
+    def test_create_solution_with_folders(self, mock_run, mock_get_folder):
+        # Test projects are organized into solution folders
+        mock_run.return_value = MagicMock(returncode=0, stdout="", stderr="")
+        
+        # Mock folder detection
+        def folder_side_effect(path):
+            if 'Web' in path:
+                return 'Web'
+            elif 'Assets' in path:
+                return 'Assets'
+            else:
+                return None
+        
+        mock_get_folder.side_effect = folder_side_effect
+        
+        projects = {
+            "/path/src/ProjectA/ProjectA.csproj",           # No folder
+            "/path/src/Web/ProjectB/ProjectB.csproj",       # Web folder
+            "/path/src/Web/ProjectC/ProjectC.csproj",       # Web folder  
+            "/path/src/Assets/ProjectD/ProjectD.csproj"     # Assets folder
+        }
+        
+        create_solution("TestSolution.sln", projects)
+        
+        # Verify dotnet commands called
+        calls = mock_run.call_args_list
+        
+        # First call should create solution
+        assert calls[0][0][0] == ['dotnet', 'new', 'sln', '-n', 'TestSolution', '--force']
+        
+        # Should have calls for projects without folders and projects with folders
+        add_calls = calls[1:]  # Skip solution creation call
+        
+        # Count calls by type
+        regular_adds = []
+        folder_adds = []
+        
+        for call in add_calls:
+            command = call[0][0]
+            if '--solution-folder' in command:
+                folder_adds.append(command)
+            else:
+                regular_adds.append(command)
+        
+        # Should have 1 regular add (ProjectA) and 3 folder adds (ProjectB, ProjectC, ProjectD)
+        assert len(regular_adds) == 1
+        assert len(folder_adds) == 3
+        
+        # Verify regular add doesn't have solution folder
+        assert regular_adds[0] == ['dotnet', 'sln', 'TestSolution.sln', 'add', '/path/src/ProjectA/ProjectA.csproj']
+        
+        # Verify folder adds have correct format
+        web_adds = [cmd for cmd in folder_adds if '--solution-folder' in cmd and 'Web' in cmd]
+        assets_adds = [cmd for cmd in folder_adds if '--solution-folder' in cmd and 'Assets' in cmd]
+        
+        assert len(web_adds) == 2  # ProjectB and ProjectC
+        assert len(assets_adds) == 1  # ProjectD
+        
+        # Check specific folder command format
+        for cmd in web_adds:
+            assert cmd[-2:] == ['--solution-folder', 'Web']
+        
+        for cmd in assets_adds:
+            assert cmd[-2:] == ['--solution-folder', 'Assets']
+
+    @patch('create_solution.solution_generator.get_solution_folder')
+    @patch('subprocess.run')
+    def test_create_solution_folder_add_fails(self, mock_run, mock_get_folder):
+        # Test failure when adding project to solution folder
+        mock_get_folder.return_value = 'Web'
+        
+        def run_side_effect(*args, **kwargs):
+            command = args[0]
+            if '--solution-folder' in command:
+                raise subprocess.CalledProcessError(
+                    1, command, stderr="Failed to add to folder"
+                )
+            return MagicMock(returncode=0, stdout="", stderr="")
+        
+        mock_run.side_effect = run_side_effect
+        
+        projects = {"/path/src/Web/ProjectB/ProjectB.csproj"}
+        
+        with pytest.raises(DotnetCliError) as exc_info:
+            create_solution("TestSolution.sln", projects)
+        
+        assert "Failed to add project" in str(exc_info.value)
+        assert "solution folder Web" in str(exc_info.value)
+        assert "Failed to add to folder" in str(exc_info.value)
+
+    @patch('create_solution.solution_generator.get_solution_folder')
+    @patch('subprocess.run')
+    def test_create_solution_mixed_projects_and_folders(self, mock_run, mock_get_folder):
+        # Test mix of projects with and without folders
+        mock_run.return_value = MagicMock(returncode=0, stdout="", stderr="")
+        
+        def folder_side_effect(path):
+            if 'Web' in path:
+                return 'Web'
+            return None
+        
+        mock_get_folder.side_effect = folder_side_effect
+        
+        projects = {
+            "/path/src/ProjectA/ProjectA.csproj",           # No folder
+            "/path/src/ProjectB/ProjectB.csproj",           # No folder
+            "/path/src/Web/ProjectC/ProjectC.csproj"        # Web folder
+        }
+        
+        create_solution("MixedSolution.sln", projects)
+        
+        calls = mock_run.call_args_list
+        add_calls = calls[1:]  # Skip solution creation
+        
+        # Should have 2 regular adds and 1 folder add
+        regular_adds = [call for call in add_calls if '--solution-folder' not in call[0][0]]
+        folder_adds = [call for call in add_calls if '--solution-folder' in call[0][0]]
+        
+        assert len(regular_adds) == 2
+        assert len(folder_adds) == 1
+        
+        # Verify folder add has correct format
+        folder_cmd = folder_adds[0][0][0]
+        assert folder_cmd[-2:] == ['--solution-folder', 'Web']
+        assert '/path/src/Web/ProjectC/ProjectC.csproj' in folder_cmd

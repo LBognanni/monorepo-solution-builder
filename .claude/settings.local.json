@@ -8,7 +8,8 @@
       "Bash(python -m pytest tests/test_dependency_resolver.py -v)",
       "Bash(python -m pytest tests/test_solution_generator.py -v)",
       "Bash(python -m pytest tests/test_main.py -v)",
-      "Bash(python -m pytest tests/ -v)"
+      "Bash(python -m pytest tests/ -v)",
+      "Bash(python -m pytest tests/test_path_utils.py::TestGetSolutionFolder -v)"
     ],
     "deny": [],
     "ask": []

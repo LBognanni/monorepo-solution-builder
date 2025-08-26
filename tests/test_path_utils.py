@@ -5,7 +5,8 @@ from unittest.mock import patch, mock_open
 from create_solution.path_utils import (
     resolve_project_reference,
     validate_project_exists,
-    get_project_filename
+    get_project_filename,
+    get_solution_folder
 )
 
 
@@ -95,3 +96,59 @@ class TestGetProjectFilename:
         
         result = get_project_filename(path)
         assert result == expected
+
+
+class TestGetSolutionFolder:
+    def test_project_directly_under_src(self):
+        path = "/path/to/src/ProjectA/ProjectA.csproj"
+        
+        result = get_solution_folder(path)
+        assert result is None
+
+    def test_project_under_single_folder(self):
+        path = "/path/to/src/Web/ProjectB/ProjectB.csproj"
+        
+        result = get_solution_folder(path)
+        assert result == "Web"
+
+    def test_project_under_nested_folders(self):
+        path = "/path/to/src/Assets/test/ProjectC/ProjectC.csproj"
+        
+        result = get_solution_folder(path)
+        assert result == "Assets"
+
+    def test_project_under_deep_nested_folders(self):
+        path = "/path/to/src/Web/Features/Api/ProjectD/ProjectD.csproj"
+        
+        result = get_solution_folder(path)
+        assert result == "Web"
+
+    def test_windows_path_with_folder(self):
+        path = r"C:\Dev\Rapptr\src\Web\ProjectE\ProjectE.csproj"
+        
+        result = get_solution_folder(path)
+        assert result == "Web"
+
+    def test_no_src_directory(self):
+        path = "/path/to/ProjectF/ProjectF.csproj"
+        
+        result = get_solution_folder(path)
+        assert result is None
+
+    def test_src_at_end_of_path(self):
+        path = "/path/to/src/ProjectG.csproj"
+        
+        result = get_solution_folder(path)
+        assert result is None
+
+    def test_multiple_src_directories(self):
+        path = "/path/src/other/src/Web/ProjectH/ProjectH.csproj"
+        
+        result = get_solution_folder(path)
+        assert result == "Web"
+
+    def test_case_insensitive_src(self):
+        path = "/path/to/SRC/Web/ProjectI/ProjectI.csproj"
+        
+        result = get_solution_folder(path)
+        assert result == "Web"
