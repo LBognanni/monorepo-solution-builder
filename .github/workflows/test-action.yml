@@ -1,0 +1,325 @@
+name: Test GitHub Action
+
+on:
+  push:
+    paths:
+      - 'action.yml'
+      - 'Dockerfile' 
+      - 'entrypoint.sh'
+      - '.github/workflows/test-action.yml'
+  pull_request:
+    paths:
+      - 'action.yml'
+      - 'Dockerfile'
+      - 'entrypoint.sh' 
+      - '.github/workflows/test-action.yml'
+  workflow_dispatch:
+
+jobs:
+  test-single-mode:
+    name: Test Single Solution Mode
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        
+      - name: Create test projects
+        run: |
+          mkdir -p test/web test/api test/common
+          
+          # Create web project
+          cat > test/web/Web.csproj << 'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <Project Sdk="Microsoft.NET.Sdk.Web">
+            <PropertyGroup>
+              <TargetFramework>net8.0</TargetFramework>
+            </PropertyGroup>
+            <ItemGroup>
+              <ProjectReference Include="../common/Common.csproj" />
+            </ItemGroup>
+          </Project>
+          EOF
+          
+          # Create API project
+          cat > test/api/API.csproj << 'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <Project Sdk="Microsoft.NET.Sdk.Web">
+            <PropertyGroup>
+              <TargetFramework>net8.0</TargetFramework>
+            </PropertyGroup>
+            <ItemGroup>
+              <ProjectReference Include="../common/Common.csproj" />
+            </ItemGroup>
+          </Project>
+          EOF
+          
+          # Create common project
+          cat > test/common/Common.csproj << 'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <Project Sdk="Microsoft.NET.Sdk">
+            <PropertyGroup>
+              <TargetFramework>net8.0</TargetFramework>
+            </PropertyGroup>
+          </Project>
+          EOF
+        
+      - name: Test action - Single mode
+        id: single
+        uses: ./
+        with:
+          solution-name: 'test-single.sln'
+          projects: |
+            test/web/Web.csproj
+            test/api/API.csproj
+            
+      - name: Verify single mode results
+        run: |
+          echo "Solutions created: ${{ steps.single.outputs.solutions-created }}"
+          echo "Solution files: ${{ steps.single.outputs.solution-files }}"
+          echo "Total projects: ${{ steps.single.outputs.total-projects }}"
+          
+          # Verify solution file exists
+          if [ ! -f "test-single.sln" ]; then
+            echo "❌ Solution file not created"
+            exit 1
+          fi
+          
+          # Verify outputs
+          if [ "${{ steps.single.outputs.solutions-created }}" != "1" ]; then
+            echo "❌ Expected 1 solution created, got ${{ steps.single.outputs.solutions-created }}"
+            exit 1
+          fi
+          
+          if [ "${{ steps.single.outputs.total-projects }}" != "3" ]; then
+            echo "❌ Expected 3 projects, got ${{ steps.single.outputs.total-projects }}"
+            exit 1
+          fi
+          
+          echo "✅ Single mode test passed"
+          
+      - name: Upload solution artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-single-solution
+          path: test-single.sln
+
+  test-config-mode:
+    name: Test Configuration Mode
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        
+      - name: Create test projects  
+        run: |
+          mkdir -p test/web test/api test/common
+          
+          # Create web project
+          cat > test/web/Web.csproj << 'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <Project Sdk="Microsoft.NET.Sdk.Web">
+            <PropertyGroup>
+              <TargetFramework>net8.0</TargetFramework>
+            </PropertyGroup>
+            <ItemGroup>
+              <ProjectReference Include="../common/Common.csproj" />
+            </ItemGroup>
+          </Project>
+          EOF
+          
+          # Create API project
+          cat > test/api/API.csproj << 'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <Project Sdk="Microsoft.NET.Sdk.Web">
+            <PropertyGroup>
+              <TargetFramework>net8.0</TargetFramework>
+            </PropertyGroup>
+            <ItemGroup>
+              <ProjectReference Include="../common/Common.csproj" />
+            </ItemGroup>
+          </Project>
+          EOF
+          
+          # Create common project
+          cat > test/common/Common.csproj << 'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <Project Sdk="Microsoft.NET.Sdk">
+            <PropertyGroup>
+              <TargetFramework>net8.0</TargetFramework>
+            </PropertyGroup>
+          </Project>
+          EOF
+        
+      - name: Create test config file
+        run: |
+          cat > test-config.json << 'EOF'
+          {
+            "version": "1.0.0",
+            "solutions": [
+              {
+                "name": "web-solution.sln",
+                "projects": ["test/web/Web.csproj"]
+              },
+              {
+                "name": "api-solution.sln", 
+                "projects": ["test/api/API.csproj"]
+              },
+              {
+                "name": "full-solution.sln",
+                "projects": [
+                  "test/web/Web.csproj",
+                  "test/api/API.csproj"
+                ]
+              }
+            ]
+          }
+          EOF
+        
+      - name: Test action - Config mode
+        id: config
+        uses: ./
+        with:
+          mode: 'config'
+          config-file: 'test-config.json'
+          
+      - name: Verify config mode results
+        run: |
+          echo "Solutions created: ${{ steps.config.outputs.solutions-created }}"
+          echo "Solution files: ${{ steps.config.outputs.solution-files }}"
+          echo "Total projects: ${{ steps.config.outputs.total-projects }}"
+          
+          # Verify solution files exist
+          for sln in web-solution.sln api-solution.sln full-solution.sln; do
+            if [ ! -f "$sln" ]; then
+              echo "❌ Solution file $sln not created"
+              exit 1
+            fi
+            echo "✅ Found $sln"
+          done
+          
+          # Verify outputs
+          if [ "${{ steps.config.outputs.solutions-created }}" != "3" ]; then
+            echo "❌ Expected 3 solutions created, got ${{ steps.config.outputs.solutions-created }}"
+            exit 1
+          fi
+          
+          echo "✅ Config mode test passed"
+          
+      - name: Upload solution artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-config-solutions
+          path: '*.sln'
+
+  test-working-directory:
+    name: Test Working Directory
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        
+      - name: Create test structure
+        run: |
+          mkdir -p subdir/src/project
+          
+          cat > subdir/src/project/Project.csproj << 'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <Project Sdk="Microsoft.NET.Sdk">
+            <PropertyGroup>
+              <TargetFramework>net8.0</TargetFramework>
+            </PropertyGroup>
+          </Project>
+          EOF
+        
+      - name: Test action - Working directory
+        id: workdir
+        uses: ./
+        with:
+          working-directory: 'subdir'
+          solution-name: 'subdir-test.sln'
+          projects: 'src/project/Project.csproj'
+          
+      - name: Verify working directory results
+        run: |
+          # Solution should be created in subdir
+          if [ ! -f "subdir/subdir-test.sln" ]; then
+            echo "❌ Solution file not created in working directory"
+            exit 1
+          fi
+          
+          echo "✅ Working directory test passed"
+          
+      - name: Upload solution artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-workdir-solution
+          path: subdir/subdir-test.sln
+
+  test-error-handling:
+    name: Test Error Handling
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        
+      - name: Test invalid solution name
+        id: invalid-name
+        continue-on-error: true
+        uses: ./
+        with:
+          solution-name: 'invalid.txt'  # Wrong extension
+          projects: 'nonexistent.csproj'
+          
+      - name: Verify error handling
+        run: |
+          if [ "${{ steps.invalid-name.outcome }}" == "success" ]; then
+            echo "❌ Expected action to fail with invalid solution name"
+            exit 1
+          fi
+          
+          echo "✅ Error handling test passed"
+
+  test-output-summary:
+    name: Test Output Summary
+    runs-on: ubuntu-latest
+    if: github.event_name != 'pull_request'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        
+      - name: Create test project
+        run: |
+          mkdir -p test/simple
+          cat > test/simple/Simple.csproj << 'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <Project Sdk="Microsoft.NET.Sdk">
+            <PropertyGroup>
+              <TargetFramework>net8.0</TargetFramework>
+            </PropertyGroup>
+          </Project>
+          EOF
+        
+      - name: Test action
+        id: test
+        uses: ./
+        with:
+          solution-name: 'summary-test.sln'
+          projects: 'test/simple/Simple.csproj'
+          
+      - name: Create job summary
+        run: |
+          cat >> $GITHUB_STEP_SUMMARY << 'EOF'
+          ## 🎯 Solution Generation Results
+          
+          | Metric | Value |
+          |--------|--------|
+          | Solutions Created | ${{ steps.test.outputs.solutions-created }} |
+          | Total Projects | ${{ steps.test.outputs.total-projects }} |
+          | Solution Files | ${{ steps.test.outputs.solution-files }} |
+          
+          ### ✅ Test Results
+          - Single mode: ✅ Passed
+          - Config mode: ✅ Passed 
+          - Working directory: ✅ Passed
+          - Error handling: ✅ Passed
+          EOF

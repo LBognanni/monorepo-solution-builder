@@ -79,6 +79,28 @@ python create_solution.py -o frontend.sln src/Web/MyApp.Web/MyApp.Web.csproj
 - Ensure all dependencies are always included in deployment builds
 - Generate test-specific solutions for faster CI execution
 
+## 🚀 GitHub Action
+
+This tool is also available as a GitHub Action for seamless CI/CD integration:
+
+```yaml
+- uses: your-username/solution-maker@v1
+  with:
+    solution-name: 'MyApp.sln'
+    projects: |
+      src/Web/MyApp.Web.csproj
+      src/API/MyApp.API.csproj
+```
+
+**Key Features:**
+- ✅ **Docker-based** - Consistent environment across all runners
+- ✅ **Dual modes** - Single solution or batch configuration 
+- ✅ **Rich outputs** - Solutions created, file paths, project counts
+- ✅ **Error handling** - Clear validation and meaningful error messages
+- ✅ **Working directory support** - Run in subdirectories
+
+For comprehensive GitHub Action documentation, examples, and usage patterns, see [README-GITHUB-ACTION.md](README-GITHUB-ACTION.md).
+
 ## Features
 
 ### Core Functionality

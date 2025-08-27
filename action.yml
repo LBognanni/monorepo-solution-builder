@@ -1,0 +1,53 @@
+name: 'C# Solution Generator'
+description: 'Automatically create .NET solution files with dependency discovery for monorepo workflows'
+author: 'solution-maker'
+
+branding:
+  icon: 'package'
+  color: 'blue'
+
+inputs:
+  mode:
+    description: 'Operation mode: "single" for one solution or "config" for batch processing'
+    required: false
+    default: 'single'
+  
+  solution-name:
+    description: 'Output solution file name (required for single mode, must end with .sln)'
+    required: false
+    default: ''
+  
+  projects:
+    description: 'Space or newline separated list of .csproj files (required for single mode)'
+    required: false
+    default: ''
+  
+  config-file:
+    description: 'Path to JSON configuration file (required for config mode)'
+    required: false
+    default: ''
+  
+  working-directory:
+    description: 'Working directory to run the action in'
+    required: false
+    default: '.'
+
+outputs:
+  solutions-created:
+    description: 'Number of solution files created'
+  
+  solution-files:
+    description: 'Space-separated list of created solution file paths'
+  
+  total-projects:
+    description: 'Total number of projects included across all solutions'
+
+runs:
+  using: 'docker'
+  image: 'Dockerfile'
+  env:
+    INPUT_MODE: ${{ inputs.mode }}
+    INPUT_SOLUTION_NAME: ${{ inputs.solution-name }}
+    INPUT_PROJECTS: ${{ inputs.projects }}
+    INPUT_CONFIG_FILE: ${{ inputs.config-file }}
+    INPUT_WORKING_DIRECTORY: ${{ inputs.working-directory }}
